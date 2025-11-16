@@ -1,0 +1,426 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Farmer Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        transition: transform 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .blockchain-badge {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .alert-pulse {
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-5 fw-bold">
+                <i class="bi bi-house-fill text-success"></i> 
+                Welcome back, {{ user.username }}
+            </h1>
+            <p class="text-muted">{{ farm.farm_name }} - Credibility Score: {{ farm.credibility_score }}/100</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Total Batches</p>
+                            <h3 class="fw-bold mb-0">{{ stats.total_batches }}</h3>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 p-3 rounded-3">
+                            <i class="bi bi-box-seam fs-3 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Active Batches</p>
+                            <h3 class="fw-bold mb-0">{{ stats.active_batches }}</h3>
+                        </div>
+                        <div class="bg-success bg-opacity-10 p-3 rounded-3">
+                            <i class="bi bi-activity fs-3 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Current Stock</p>
+                            <h3 class="fw-bold mb-0">{{ stats.current_stock }}</h3>
+                        </div>
+                        <div class="bg-warning bg-opacity-10 p-3 rounded-3">
+                            <i class="bi bi-egg fs-3 text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Pending Orders</p>
+                            <h3 class="fw-bold mb-0">{{ stats.pending_orders }}</h3>
+                        </div>
+                        <div class="bg-info bg-opacity-10 p-3 rounded-3">
+                            <i class="bi bi-cart fs-3 text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts Section -->
+    {% if disease_alerts %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-danger alert-pulse border-0 shadow-sm">
+                <h5 class="alert-heading">
+                    <i class="bi bi-exclamation-triangle-fill"></i> 
+                    Disease Alerts ({{ disease_alerts.count }})
+                </h5>
+                <hr>
+                {% for alert in disease_alerts %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <strong>{{ alert.disease_type }}</strong> - 
+                        Severity: <span class="badge bg-{{ alert.severity }}">{{ alert.get_severity_display }}</span>
+                        <br>
+                        <small class="text-muted">Affected: {{ alert.total_affected }} birds</small>
+                    </div>
+                    <a href="{% url 'view_alert' alert.id %}" class="btn btn-sm btn-outline-danger">
+                        View Details
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content Tabs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-bs-toggle="tab" href="#batches">
+                                <i class="bi bi-box-seam"></i> Batches
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#orders">
+                                <i class="bi bi-cart"></i> Orders
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#insurance">
+                                <i class="bi bi-shield-check"></i> Insurance
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#blockchain">
+                                <i class="bi bi-link-45deg"></i> Blockchain
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="card-body">
+                    <div class="tab-content">
+                        <!-- Batches Tab -->
+                        <div class="tab-pane fade show active" id="batches">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">My Batches</h5>
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createBatchModal">
+                                    <i class="bi bi-plus-circle"></i> Create New Batch
+                                </button>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Batch Number</th>
+                                            <th>Breed</th>
+                                            <th>Quantity</th>
+                                            <th>Status</th>
+                                            <th>Hatch Date</th>
+                                            <th>Mortality Rate</th>
+                                            <th>Blockchain</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for batch in batches %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ batch.batch_number }}</strong>
+                                                {% if batch.disease_detected %}
+                                                <span class="badge bg-danger ms-2">Disease</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ batch.get_breed_display }}</td>
+                                            <td>{{ batch.current_quantity }} / {{ batch.initial_quantity }}</td>
+                                            <td>
+                                                <span class="badge bg-{{ batch.status|batch_status_color }}">
+                                                    {{ batch.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td>{{ batch.hatch_date|date:"M d, Y" }}</td>
+                                            <td>
+                                                <span class="{% if batch.mortality_rate > 5 %}text-danger fw-bold{% endif %}">
+                                                    {{ batch.mortality_rate|floatformat:2 }}%
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if batch.blockchain_id %}
+                                                <span class="badge blockchain-badge text-white">
+                                                    <i class="bi bi-check-circle"></i> Verified
+                                                </span>
+                                                {% else %}
+                                                <span class="badge bg-secondary">Pending</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a href="{% url 'batch_detail' batch.id %}" class="btn btn-outline-primary">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    <button class="btn btn-outline-success" onclick="generateQR('{{ batch.id }}')">
+                                                        <i class="bi bi-qr-code"></i>
+                                                    </button>
+                                                    <button class="btn btn-outline-warning" onclick="updateStock('{{ batch.id }}')">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="8" class="text-center text-muted py-4">
+                                                No batches found. Create your first batch to get started!
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Orders Tab -->
+                        <div class="tab-pane fade" id="orders">
+                            <h5 class="mb-3">Incoming Orders</h5>
+                            <div class="list-group">
+                                {% for order in orders %}
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">Order #{{ order.order_number }}</h6>
+                                        <small class="text-muted">{{ order.order_date|timesince }} ago</small>
+                                    </div>
+                                    <p class="mb-1">
+                                        <strong>Batch:</strong> {{ order.batch.batch_number }} | 
+                                        <strong>Quantity:</strong> {{ order.quantity }} | 
+                                        <strong>Amount:</strong> ${{ order.total_amount }}
+                                    </p>
+                                    <small class="text-muted">Customer: {{ order.consumer.username }}</small>
+                                    <div class="mt-2">
+                                        <span class="badge bg-{{ order.status|order_status_color }}">
+                                            {{ order.get_status_display }}
+                                        </span>
+                                        <button class="btn btn-sm btn-outline-primary ms-2">
+                                            Update Status
+                                        </button>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="text-center text-muted py-4">
+                                    No orders yet
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Insurance Tab -->
+                        <div class="tab-pane fade" id="insurance">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">Insurance Claims</h5>
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#fileClaimModal">
+                                    <i class="bi bi-file-earmark-plus"></i> File New Claim
+                                </button>
+                            </div>
+
+                            <div class="row g-3">
+                                {% for claim in insurance_claims %}
+                                <div class="col-md-6">
+                                    <div class="card border-start border-4 border-{{ claim.status|claim_status_color }}">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between">
+                                                <h6>{{ claim.claim_number }}</h6>
+                                                <span class="badge bg-{{ claim.status|claim_status_color }}">
+                                                    {{ claim.get_status_display }}
+                                                </span>
+                                            </div>
+                                            <p class="mb-1"><strong>Type:</strong> {{ claim.get_claim_type_display }}</p>
+                                            <p class="mb-1"><strong>Claimed Amount:</strong> ${{ claim.claimed_amount }}</p>
+                                            <p class="mb-1"><strong>Affected:</strong> {{ claim.affected_quantity }} birds</p>
+                                            <small class="text-muted">Filed: {{ claim.filed_date|date:"M d, Y" }}</small>
+                                            
+                                            {% if claim.blockchain_claim_id %}
+                                            <div class="mt-2">
+                                                <span class="badge blockchain-badge text-white">
+                                                    <i class="bi bi-check-circle"></i> Blockchain Verified
+                                                </span>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="col-12">
+                                    <div class="text-center text-muted py-4">
+                                        No insurance claims filed
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Blockchain Tab -->
+                        <div class="tab-pane fade" id="blockchain">
+                            <h5 class="mb-3">Blockchain Activity</h5>
+                            <div class="timeline">
+                                {% for event in blockchain_events %}
+                                <div class="timeline-item mb-3">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0">
+                                            <div class="bg-primary rounded-circle p-2 text-white">
+                                                <i class="bi bi-link-45deg"></i>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <div class="card">
+                                                <div class="card-body">
+                                                    <h6 class="card-title">{{ event.type }}</h6>
+                                                    <p class="card-text mb-1">{{ event.description }}</p>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-clock"></i> {{ event.timestamp|date:"M d, Y H:i" }}
+                                                    </small>
+                                                    <br>
+                                                    <small class="text-muted font-monospace">
+                                                        TX: {{ event.tx_hash|truncatechars:20 }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="text-center text-muted py-4">
+                                    No blockchain events yet
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Notification Badge -->
+<div id="notificationBadge" class="position-fixed top-0 end-0 m-3" style="z-index: 1050; display: none;">
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong id="notificationTitle"></strong>
+        <p id="notificationMessage" class="mb-0"></p>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// WebSocket connection for real-time updates
+const farmSocket = new WebSocket(
+    'ws://' + window.location.host + '/ws/farm/{{ farm.id }}/'
+);
+
+farmSocket.onmessage = function(e) {
+    const data = JSON.parse(e.data);
+    
+    if (data.type === 'stock_update') {
+        showNotification('Stock Updated', `Batch ${data.batch} quantity updated`);
+        location.reload(); // Refresh page
+    } else if (data.type === 'disease_alert') {
+        showNotification('Disease Alert!', data.alert.description, 'danger');
+        location.reload();
+    }
+};
+
+function showNotification(title, message, type = 'success') {
+    const badge = document.getElementById('notificationBadge');
+    document.getElementById('notificationTitle').textContent = title;
+    document.getElementById('notificationMessage').textContent = message;
+    badge.querySelector('.alert').className = `alert alert-${type} alert-dismissible fade show`;
+    badge.style.display = 'block';
+    
+    setTimeout(() => {
+        badge.style.display = 'none';
+    }, 5000);
+}
+
+function generateQR(batchId) {
+    fetch(`/api/batches/${batchId}/generate-qr/`, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + localStorage.getItem('token'),
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Show QR code in modal
+        const modal = new bootstrap.Modal(document.getElementById('qrModal'));
+        document.getElementById('qrImage').src = data.qr_code;
+        document.getElementById('trackingUrl').textContent = data.tracking_url;
+        modal.show();
+    });
+}
+</script>
+{% endblock %}

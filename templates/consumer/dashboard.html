@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Consumer Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-5 fw-bold">
+                <i class="bi bi-cart-check-fill text-success"></i> 
+                Find Quality Poultry
+            </h1>
+            <p class="text-muted">Blockchain-verified, traceable poultry from trusted farms</p>
+        </div>
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="input-group input-group-lg">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" placeholder="Search by farm name, location, or breed..." id="searchInput">
+                <button class="btn btn-primary" onclick="searchFarms()">Search</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <button class="btn btn-outline-primary btn-lg w-100" onclick="findNearbyFarms()">
+                <i class="bi bi-geo-alt"></i> Find Nearby Farms
+            </button>
+        </div>
+    </div>
+
+    <!-- Available Batches -->
+    <div class="row g-4">
+        {% for batch in available_batches %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm hover-lift">
+                <div class="card-header bg-white border-bottom-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">{{ batch.farm.farm_name }}</h6>
+                        <span class="badge blockchain-badge text-white">
+                            <i class="bi bi-shield-check"></i> Verified
+                        </span>
+                    </div>
+                    <small class="text-muted">
+                        <i class="bi bi-geo-alt"></i> {{ batch.farm.address|truncatewords:5 }}
+                    </small>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ batch.get_breed_display }} Chicken</h5>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Credibility:</span>
+                            <strong class="text-success">{{ batch.farm.credibility_score }}/100</strong>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+               <div class="progress" style="height: 8px;">{{ batch.farm.credibility_score }}%"></div>
+</div>
+
+
+                        </div>
+                    </div>
+                    
+                    <div class="row text-center border-top pt-3">
+                        <div class="col-6">
+                            <p class="text-muted mb-0 small">Available</p>
+                            <h4 class="mb-0">{{ batch.current_quantity }}</h4>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-0 small">Age</p>
+                            <h4 class="mb-0">{{ batch.age_days }} days</h4>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <p class="mb-1"><strong>Feed:</strong> {{ batch.feed_type }}</p>
+                        <p class="mb-1"><strong>Vaccinated:</strong> 
+                            {% if batch.vaccination_status %}
+                            <span class="badge bg-success">Yes</span>
+                            {% else %}
+                            <span class="badge bg-secondary">No</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-top">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'track_batch_web' batch.id %}" class="btn btn-outline-primary">
+                            <i class="bi bi-eye"></i> View Traceability
+                        </a>
+                        <button class="btn btn-success" onclick="placeOrder('{{ batch.id }}')">
+                            <i class="bi bi-cart-plus"></i> Place Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="bi bi-inbox display-1 text-muted"></i>
+                <h3 class="mt-3">No available batches</h3>
+                <p class="text-muted">Check back later for new stock</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- My Orders -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-3">My Orders</h3>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Farm</th>
+                            <th>Quantity</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Order Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in my_orders %}
+                        <tr>
+                            <td><strong>{{ order.order_number }}</strong></td>
+                            <td>{{ order.farm.farm_name }}</td>
+                            <td>{{ order.quantity }}</td>
+                            <td>${{ order.total_amount }}</td>
+                            <td>
+                                <span class="badge bg-{{ order.status|order_status_color }}">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ order.order_date|date:"M d, Y" }}</td>
+                            <td>
+                                <a href="{% url 'track_batch_web' order.batch.id %}" class="btn btn-sm btn-outline-primary">
+                                    Track
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No orders yet. Start ordering quality poultry!
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function findNearbyFarms() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(position) {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            
+            fetch(`/api/farms/nearby/?lat=${lat}&lng=${lng}&radius=50`)
+                .then(response => response.json())
+                .then(data => {
+                    // Display nearby farms
+                    console.log('Nearby farms:', data);
+                    // Update UI with results
+                });
+        });
+    } else {
+        alert('Geolocation is not supported by your browser');
+    }
+}
+
+function placeOrder(batchId) {
+    // Show order modal
+    const modal = new bootstrap.Modal(document.getElementById('orderModal'));
+    document.getElementById('orderBatchId').value = batchId;
+    modal.show();
+}
+</script>
+{% endblock %}
